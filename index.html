@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anonymous Board - Sistema de Mensajería</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #EEF2FF;
+            color: #000;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        
+        .post-form {
+            background: #D6DAF0;
+            border: 1px solid #B7C5D9;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .form-input {
+            flex: 1;
+            min-width: 150px;
+            padding: 8px;
+            border: 1px solid #B7C5D9;
+            background: white;
+            font-size: 14px;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        textarea.form-input {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+        
+        .toolbar {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .toolbar-btn {
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #B7C5D9;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        
+        .toolbar-btn:hover {
+            background: #f0f0f0;
+            transform: scale(1.1);
+        }
+        
+        .submit-btn {
+            padding: 10px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .submit-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .board {
+            background: white;
+        }
+        
+        .thread {
+            border: 1px solid #B7C5D9;
+            margin-bottom: 15px;
+            background: white;
+        }
+        
+        .post {
+            padding: 15px;
+            border-bottom: 1px solid #E9EDF5;
+        }
+        
+        .post:last-child {
+            border-bottom: none;
+        }
+        
+        .post-header {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            flex-wrap: wrap;
+        }
+        
+        .post-name {
+            color: #117743;
+            font-weight: bold;
+        }
+        
+        .post-anon {
+            color: #117743;
+            font-weight: bold;
+        }
+        
+        .post-date {
+            color: #666;
+        }
+        
+        .post-id {
+            color: #666;
+            font-family: monospace;
+        }
+        
+        .post-no {
+            color: #666;
+        }
+        
+        .post-no a {
+            color: #0000EE;
+            text-decoration: none;
+        }
+        
+        .post-no a:hover {
+            color: #DD0000;
+        }
+        
+        .post-subject {
+            color: #0F0C5D;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .post-message {
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+        
+        .greentext {
+            color: #789922;
+        }
+        
+        .quote {
+            color: #DD0000;
+            cursor: pointer;
+        }
+        
+        .quote:hover {
+            text-decoration: underline;
+        }
+        
+        .post-footer {
+            margin-top: 10px;
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+        }
+        
+        .reply-btn, .report-btn {
+            color: #0000EE;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        
+        .reply-btn:hover, .report-btn:hover {
+            color: #DD0000;
+        }
+        
+        .sticker-picker {
+            display: none;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 5px;
+            padding: 10px;
+            background: white;
+            border: 1px solid #B7C5D9;
+            margin-top: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .sticker-picker.active {
+            display: grid;
+        }
+        
+        .sticker-item {
+            font-size: 32px;
+            cursor: pointer;
+            padding: 5px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        
+        .sticker-item:hover {
+            transform: scale(1.3);
+            background: #f0f0f0;
+        }
+        
+        .emoji-picker {
+            display: none;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 3px;
+            padding: 10px;
+            background: white;
+            border: 1px solid #B7C5D9;
+            margin-top: 5px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .emoji-picker.active {
+            display: grid;
+        }
+        
+        .emoji-item {
+            font-size: 24px;
+            cursor: pointer;
+            padding: 3px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        
+        .emoji-item:hover {
+            transform: scale(1.3);
+        }
+        
+        .stats {
+            background: #D6DAF0;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+            border: 1px solid #B7C5D9;
+            font-size: 13px;
+        }
+        
+        .filter-bar {
+            background: white;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #B7C5D9;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 5px 15px;
+            background: #E9EDF5;
+            border: 1px solid #B7C5D9;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .reply-form {
+            display: none;
+            background: #F5F5F5;
+            padding: 10px;
+            margin-top: 10px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .reply-form.active {
+            display: block;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+            }
+            
+            .form-input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📱 /b/ - Random Board</h1>
+        <p>Sistema anónimo de mensajería • Postea lo que quieras • Sin registro</p>
+    </div>
+    
+    <div class="container">
+        <div class="stats">
+            📊 Total de posts: <span id="totalPosts">0</span> | 
+            👥 Posts activos: <span id="activePosts">0</span> | 
+            ⏰ Último post: <span id="lastPost">Nunca</span>
+        </div>
+        
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterPosts('all')">Todos</button>
+            <button class="filter-btn" onclick="filterPosts('recent')">Recientes</button>
+            <button class="filter-btn" onclick="filterPosts('popular')">Populares</button>
+        </div>
+        
+        <div class="post-form">
+            <div class="form-row">
+                <input type="text" class="form-input" id="nameInput" placeholder="Nombre (opcional)" maxlength="30">
+                <input type="email" class="form-input" id="emailInput" placeholder="Email (opcional)" maxlength="50">
+                <input type="text" class="form-input" id="subjectInput" placeholder="Asunto" maxlength="50">
+            </div>
+            
+            <textarea class="form-input" id="messageInput" placeholder="Escribe tu mensaje... (Usa >texto para greentext)"></textarea>
+            
+            <div class="toolbar">
+                <button class="toolbar-btn" onclick="toggleEmojiPicker()" title="Emojis">😀</button>
+                <button class="toolbar-btn" onclick="toggleStickerPicker()" title="Stickers">🎨</button>
+                <button class="toolbar-btn" onclick="insertText('**')" title="Negrita">B</button>
+                <button class="toolbar-btn" onclick="insertText('*')" title="Cursiva">I</button>
+                <button class="toolbar-btn" onclick="insertText('>')" title="Greentext">&gt;</button>
+                <button class="toolbar-btn" onclick="insertText('>>')" title="Quote">&gt;&gt;</button>
+            </div>
+            
+            <div class="emoji-picker" id="emojiPicker"></div>
+            <div class="sticker-picker" id="stickerPicker"></div>
+            
+            <button class="submit-btn" onclick="submitPost()">Postear Mensaje</button>
+        </div>
+        
+        <div class="board" id="board"></div>
+    </div>
+
+    <script>
+        const emojis = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','👍','👎','👊','✊','🤛','🤜','🤝','👏','🙌','👐','🤲','🤝','🙏','✍️','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','💋','🩸'];
+        
+        const stickers = ['🔥','💀','👻','👽','🤖','💩','😈','👿','🎃','🎭','🎨','🎪','🎬','🎮','🎯','🎲','🎰','🏆','🥇','🥈','🥉','⚽','🏀','🏈','⚾','🎾','🏐','🏉','🎱','🏓','🏸','🥊','🎿','⛷️','🏂','⛸️','🎣','🤿','🎽','🎖️','🏅','🎗️','🏵️','🎫','🎟️','🎪','🎭','🎨','🎬','🎤','🎧','🎼','🎹','🥁','🎷','🎺','🎸','🪕','🎻','🎲','♠️','♥️','♦️','♣️','🃏','🀄','🎴'];
+        
+        let posts = [];
+        let postCounter = 1;
+        
+        function initPickers() {
+            const emojiPicker = document.getElementById('emojiPicker');
+            emojis.forEach(emoji => {
+                const span = document.createElement('span');
+                span.className = 'emoji-item';
+                span.textContent = emoji;
+                span.onclick = () => insertEmoji(emoji);
+                emojiPicker.appendChild(span);
+            });
+            
+            const stickerPicker = document.getElementById('stickerPicker');
+            stickers.forEach(sticker => {
+                const span = document.createElement('span');
+                span.className = 'sticker-item';
+                span.textContent = sticker;
+                span.onclick = () => insertSticker(sticker);
+                stickerPicker.appendChild(span);
+            });
+        }
+        
+        function toggleEmojiPicker() {
+            const picker = document.getElementById('emojiPicker');
+            picker.classList.toggle('active');
+            document.getElementById('stickerPicker').classList.remove('active');
+        }
+        
+        function toggleStickerPicker() {
+            const picker = document.getElementById('stickerPicker');
+            picker.classList.toggle('active');
+            document.getElementById('emojiPicker').classList.remove('active');
+        }
+        
+        function insertEmoji(emoji) {
+            const input = document.getElementById('messageInput');
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const text = input.value;
+            input.value = text.substring(0, start) + emoji + text.substring(end);
+            input.focus();
+            input.selectionStart = input.selectionEnd = start + emoji.length;
+        }
+        
+        function insertSticker(sticker) {
+            const input = document.getElementById('messageInput');
+            input.value += ' ' + sticker + ' ';
+            input.focus();
+            document.getElementById('stickerPicker').classList.remove('active');
+        }
+        
+        function insertText(text) {
+            const input = document.getElementById('messageInput');
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const selectedText = input.value.substring(start, end);
+            const newText = text + selectedText + (text.length === 1 && text !== '>' ? text : '');
+            input.value = input.value.substring(0, start) + newText + input.value.substring(end);
+            input.focus();
+            input.selectionStart = start + text.length;
+            input.selectionEnd = start + newText.length - (text.length === 1 && text !== '>' ? text.length : 0);
+        }
+        
+        function generateId() {
+            return Math.random().toString(36).substr(2, 8);
+        }
+        
+        function formatMessage(text) {
+            text = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            
+            const lines = text.split('\n');
+            const formatted = lines.map(line => {
+                if (line.trim().startsWith('&gt;') && !line.trim().startsWith('&gt;&gt;')) {
+                    return `<span class="greentext">${line}</span>`;
+                }
+                
+                line = line.replace(/&gt;&gt;(\d+)/g, '<span class="quote" onclick="scrollToPost($1)">&gt;&gt;$1</span>');
+                
+                line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                line = line.replace(/\*(.+?)\*/g, '<em>$1</em>');
+                
+                return line;
+            }).join('<br>');
+            
+            return formatted;
+        }
+        
+        function submitPost(replyTo = null) {
+            const name = document.getElementById('nameInput').value.trim() || 'Anónimo';
+            const email = document.getElementById('emailInput').value.trim();
+            const subject = document.getElementById('subjectInput').value.trim();
+            const message = document.getElementById('messageInput').value.trim();
+            
+            if (!message) {
+                alert('Debes escribir un mensaje');
+                return;
+            }
+            
+            const post = {
+                id: postCounter++,
+                name: name,
+                email: email,
+                subject: subject,
+                message: message,
+                date: new Date().toLocaleString(),
+                userId: generateId(),
+                replies: [],
+                replyTo: replyTo
+            };
+            
+            if (replyTo) {
+                const parentPost = posts.find(p => p.id === replyTo);
+                if (parentPost) {
+                    parentPost.replies.push(post);
+                }
+            } else {
+                posts.unshift(post);
+            }
+            
+            document.getElementById('nameInput').value = '';
+            document.getElementById('emailInput').value = '';
+            document.getElementById('subjectInput').value = '';
+            document.getElementById('messageInput').value = '';
+            
+            renderBoard();
+            updateStats();
+        }
+        
+        function renderPost(post, isReply = false) {
+            return `
+                <div class="post" id="post-${post.id}">
+                    <div class="post-header">
+                        <span class="post-anon">${post.name}</span>
+                        ${post.email ? `<span class="post-email">${post.email}</span>` : ''}
+                        <span class="post-date">${post.date}</span>
+                        <span class="post-id">ID: ${post.userId}</span>
+                        <span class="post-no">No. <a href="#post-${post.id}">${post.id}</a></span>
+                    </div>
+                    ${post.subject ? `<div class="post-subject">${post.subject}</div>` : ''}
+                    <div class="post-message">${formatMessage(post.message)}</div>
+                    ${!isReply ? `
+                    <div class="post-footer">
+                        <a class="reply-btn" onclick="toggleReplyForm(${post.id})">Responder</a>
+                        <a class="report-btn" onclick="reportPost(${post.id})">Reportar</a>
+                    </div>
+                    <div class="reply-form" id="reply-form-${post.id}">
+                        <textarea class="form-input" id="reply-message-${post.id}" placeholder="Escribe tu respuesta..." style="margin-bottom: 10px;"></textarea>
+                        <button class="submit-btn" onclick="submitReply(${post.id})">Responder</button>
+                    </div>
+                    ` : ''}
+                </div>
+                ${post.replies.map(reply => renderPost(reply, true)).join('')}
+            `;
+        }
+        
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = posts.map(post => `
+                <div class="thread">
+                    ${renderPost(post)}
+                </div>
+            `).join('');
+        }
+        
+        function toggleReplyForm(postId) {
+            const form = document.getElementById(`reply-form-${postId}`);
+            form.classList.toggle('active');
+        }
+        
+        function submitReply(postId) {
+            const message = document.getElementById(`reply-message-${postId}`).value.trim();
+            if (!message) {
+                alert('Debes escribir un mensaje');
+                return;
+            }
+            
+            const post = {
+                id: postCounter++,
+                name: 'Anónimo',
+                email: '',
+                subject: '',
+                message: message,
+                date: new Date().toLocaleString(),
+                userId: generateId()
+            };
+            
+            const parentPost = posts.find(p => p.id === postId);
+            if (parentPost) {
+                parentPost.replies.push(post);
+            }
+            
+            document.getElementById(`reply-message-${postId}`).value = '';
+            renderBoard();
+            updateStats();
+        }
+        
+        function scrollToPost(postId) {
+            const post = document.getElementById(`post-${postId}`);
+            if (post) {
+                post.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                post.style.background = '#ffffcc';
+                setTimeout(() => post.style.background = '', 2000);
+            }
+        }
+        
+        function reportPost(postId) {
+            if (confirm('¿Reportar este post?')) {
+                alert('Post reportado. Gracias por tu colaboración.');
+            }
+        }
+        
+        function filterPosts(filter) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (filter === 'recent') {
+                posts.sort((a, b) => b.id - a.id);
+            } else if (filter === 'popular') {
+                posts.sort((a, b) => b.replies.length - a.replies.length);
+            }
+            
+            renderBoard();
+        }
+        
+        function updateStats() {
+            const totalReplies = posts.reduce((sum, post) => sum + post.replies.length, 0);
+            document.getElementById('totalPosts').textContent = posts.length + totalReplies;
+            document.getElementById('activePosts').textContent = posts.length;
+            document.getElementById('lastPost').textContent = posts.length > 0 ? posts[0].date : 'Nunca';
+        }
+        
+        initPickers();
+        updateStats();
+        
+        const demoPost = {
+            id: postCounter++,
+            name: 'Admin',
+            email: '',
+            subject: '¡Bienvenido al board!',
+            message: '¡Bienvenidos a este sistema de mensajería anónimo estilo 4chan!\n\n>Funciones principales:\n- Posts anónimos\n- Emojis y stickers 😀🔥\n- Greentext con >\n- Quotes con >>' + (postCounter - 1) + '\n- Sistema de respuestas\n\n**¡Empieza a postear!** 🚀',
+            date: new Date().toLocaleString(),
+            userId: 'ADMIN01',
+            replies: []
+        };
+        
+        posts.push(demoPost);
+        renderBoard();
+        updateStats();
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anonymous Board - Sistema de Mensajería</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #EEF2FF;
+            color: #000;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        
+        .post-form {
+            background: #D6DAF0;
+            border: 1px solid #B7C5D9;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .form-input {
+            flex: 1;
+            min-width: 150px;
+            padding: 8px;
+            border: 1px solid #B7C5D9;
+            background: white;
+            font-size: 14px;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        textarea.form-input {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+        
+        .toolbar {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .toolbar-btn {
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #B7C5D9;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        
+        .toolbar-btn:hover {
+            background: #f0f0f0;
+            transform: scale(1.1);
+        }
+        
+        .submit-btn {
+            padding: 10px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .submit-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .board {
+            background: white;
+        }
+        
+        .thread {
+            border: 1px solid #B7C5D9;
+            margin-bottom: 15px;
+            background: white;
+        }
+        
+        .post {
+            padding: 15px;
+            border-bottom: 1px solid #E9EDF5;
+        }
+        
+        .post:last-child {
+            border-bottom: none;
+        }
+        
+        .post-header {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            flex-wrap: wrap;
+        }
+        
+        .post-name {
+            color: #117743;
+            font-weight: bold;
+        }
+        
+        .post-anon {
+            color: #117743;
+            font-weight: bold;
+        }
+        
+        .post-date {
+            color: #666;
+        }
+        
+        .post-id {
+            color: #666;
+            font-family: monospace;
+        }
+        
+        .post-no {
+            color: #666;
+        }
+        
+        .post-no a {
+            color: #0000EE;
+            text-decoration: none;
+        }
+        
+        .post-no a:hover {
+            color: #DD0000;
+        }
+        
+        .post-subject {
+            color: #0F0C5D;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .post-message {
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+        
+        .greentext {
+            color: #789922;
+        }
+        
+        .quote {
+            color: #DD0000;
+            cursor: pointer;
+        }
+        
+        .quote:hover {
+            text-decoration: underline;
+        }
+        
+        .post-footer {
+            margin-top: 10px;
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+        }
+        
+        .reply-btn, .report-btn {
+            color: #0000EE;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        
+        .reply-btn:hover, .report-btn:hover {
+            color: #DD0000;
+        }
+        
+        .sticker-picker {
+            display: none;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 5px;
+            padding: 10px;
+            background: white;
+            border: 1px solid #B7C5D9;
+            margin-top: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .sticker-picker.active {
+            display: grid;
+        }
+        
+        .sticker-item {
+            font-size: 32px;
+            cursor: pointer;
+            padding: 5px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        
+        .sticker-item:hover {
+            transform: scale(1.3);
+            background: #f0f0f0;
+        }
+        
+        .emoji-picker {
+            display: none;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 3px;
+            padding: 10px;
+            background: white;
+            border: 1px solid #B7C5D9;
+            margin-top: 5px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .emoji-picker.active {
+            display: grid;
+        }
+        
+        .emoji-item {
+            font-size: 24px;
+            cursor: pointer;
+            padding: 3px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        
+        .emoji-item:hover {
+            transform: scale(1.3);
+        }
+        
+        .stats {
+            background: #D6DAF0;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+            border: 1px solid #B7C5D9;
+            font-size: 13px;
+        }
+        
+        .filter-bar {
+            background: white;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #B7C5D9;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 5px 15px;
+            background: #E9EDF5;
+            border: 1px solid #B7C5D9;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .reply-form {
+            display: none;
+            background: #F5F5F5;
+            padding: 10px;
+            margin-top: 10px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .reply-form.active {
+            display: block;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+            }
+            
+            .form-input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📱 /b/ - Random Board</h1>
+        <p>Sistema anónimo de mensajería • Postea lo que quieras • Sin registro</p>
+    </div>
+    
+    <div class="container">
+        <div class="stats">
+            📊 Total de posts: <span id="totalPosts">0</span> | 
+            👥 Posts activos: <span id="activePosts">0</span> | 
+            ⏰ Último post: <span id="lastPost">Nunca</span>
+        </div>
+        
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterPosts('all')">Todos</button>
+            <button class="filter-btn" onclick="filterPosts('recent')">Recientes</button>
+            <button class="filter-btn" onclick="filterPosts('popular')">Populares</button>
+        </div>
+        
+        <div class="post-form">
+            <div class="form-row">
+                <input type="text" class="form-input" id="nameInput" placeholder="Nombre (opcional)" maxlength="30">
+                <input type="email" class="form-input" id="emailInput" placeholder="Email (opcional)" maxlength="50">
+                <input type="text" class="form-input" id="subjectInput" placeholder="Asunto" maxlength="50">
+            </div>
+            
+            <textarea class="form-input" id="messageInput" placeholder="Escribe tu mensaje... (Usa >texto para greentext)"></textarea>
+            
+            <div class="toolbar">
+                <button class="toolbar-btn" onclick="toggleEmojiPicker()" title="Emojis">😀</button>
+                <button class="toolbar-btn" onclick="toggleStickerPicker()" title="Stickers">🎨</button>
+                <button class="toolbar-btn" onclick="insertText('**')" title="Negrita">B</button>
+                <button class="toolbar-btn" onclick="insertText('*')" title="Cursiva">I</button>
+                <button class="toolbar-btn" onclick="insertText('>')" title="Greentext">&gt;</button>
+                <button class="toolbar-btn" onclick="insertText('>>')" title="Quote">&gt;&gt;</button>
+            </div>
+            
+            <div class="emoji-picker" id="emojiPicker"></div>
+            <div class="sticker-picker" id="stickerPicker"></div>
+            
+            <button class="submit-btn" onclick="submitPost()">Postear Mensaje</button>
+        </div>
+        
+        <div class="board" id="board"></div>
+    </div>
+
+    <script>
+        const emojis = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','👍','👎','👊','✊','🤛','🤜','🤝','👏','🙌','👐','🤲','🤝','🙏','✍️','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','💋','🩸'];
+        
+        const stickers = ['🔥','💀','👻','👽','🤖','💩','😈','👿','🎃','🎭','🎨','🎪','🎬','🎮','🎯','🎲','🎰','🏆','🥇','🥈','🥉','⚽','🏀','🏈','⚾','🎾','🏐','🏉','🎱','🏓','🏸','🥊','🎿','⛷️','🏂','⛸️','🎣','🤿','🎽','🎖️','🏅','🎗️','🏵️','🎫','🎟️','🎪','🎭','🎨','🎬','🎤','🎧','🎼','🎹','🥁','🎷','🎺','🎸','🪕','🎻','🎲','♠️','♥️','♦️','♣️','🃏','🀄','🎴'];
+        
+        let posts = [];
+        let postCounter = 1;
+        
+        function initPickers() {
+            const emojiPicker = document.getElementById('emojiPicker');
+            emojis.forEach(emoji => {
+                const span = document.createElement('span');
+                span.className = 'emoji-item';
+                span.textContent = emoji;
+                span.onclick = () => insertEmoji(emoji);
+                emojiPicker.appendChild(span);
+            });
+            
+            const stickerPicker = document.getElementById('stickerPicker');
+            stickers.forEach(sticker => {
+                const span = document.createElement('span');
+                span.className = 'sticker-item';
+                span.textContent = sticker;
+                span.onclick = () => insertSticker(sticker);
+                stickerPicker.appendChild(span);
+            });
+        }
+        
+        function toggleEmojiPicker() {
+            const picker = document.getElementById('emojiPicker');
+            picker.classList.toggle('active');
+            document.getElementById('stickerPicker').classList.remove('active');
+        }
+        
+        function toggleStickerPicker() {
+            const picker = document.getElementById('stickerPicker');
+            picker.classList.toggle('active');
+            document.getElementById('emojiPicker').classList.remove('active');
+        }
+        
+        function insertEmoji(emoji) {
+            const input = document.getElementById('messageInput');
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const text = input.value;
+            input.value = text.substring(0, start) + emoji + text.substring(end);
+            input.focus();
+            input.selectionStart = input.selectionEnd = start + emoji.length;
+        }
+        
+        function insertSticker(sticker) {
+            const input = document.getElementById('messageInput');
+            input.value += ' ' + sticker + ' ';
+            input.focus();
+            document.getElementById('stickerPicker').classList.remove('active');
+        }
+        
+        function insertText(text) {
+            const input = document.getElementById('messageInput');
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const selectedText = input.value.substring(start, end);
+            const newText = text + selectedText + (text.length === 1 && text !== '>' ? text : '');
+            input.value = input.value.substring(0, start) + newText + input.value.substring(end);
+            input.focus();
+            input.selectionStart = start + text.length;
+            input.selectionEnd = start + newText.length - (text.length === 1 && text !== '>' ? text.length : 0);
+        }
+        
+        function generateId() {
+            return Math.random().toString(36).substr(2, 8);
+        }
+        
+        function formatMessage(text) {
+            text = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            
+            const lines = text.split('\n');
+            const formatted = lines.map(line => {
+                if (line.trim().startsWith('&gt;') && !line.trim().startsWith('&gt;&gt;')) {
+                    return `<span class="greentext">${line}</span>`;
+                }
+                
+                line = line.replace(/&gt;&gt;(\d+)/g, '<span class="quote" onclick="scrollToPost($1)">&gt;&gt;$1</span>');
+                
+                line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                line = line.replace(/\*(.+?)\*/g, '<em>$1</em>');
+                
+                return line;
+            }).join('<br>');
+            
+            return formatted;
+        }
+        
+        function submitPost(replyTo = null) {
+            const name = document.getElementById('nameInput').value.trim() || 'Anónimo';
+            const email = document.getElementById('emailInput').value.trim();
+            const subject = document.getElementById('subjectInput').value.trim();
+            const message = document.getElementById('messageInput').value.trim();
+            
+            if (!message) {
+                alert('Debes escribir un mensaje');
+                return;
+            }
+            
+            const post = {
+                id: postCounter++,
+                name: name,
+                email: email,
+                subject: subject,
+                message: message,
+                date: new Date().toLocaleString(),
+                userId: generateId(),
+                replies: [],
+                replyTo: replyTo
+            };
+            
+            if (replyTo) {
+                const parentPost = posts.find(p => p.id === replyTo);
+                if (parentPost) {
+                    parentPost.replies.push(post);
+                }
+            } else {
+                posts.unshift(post);
+            }
+            
+            document.getElementById('nameInput').value = '';
+            document.getElementById('emailInput').value = '';
+            document.getElementById('subjectInput').value = '';
+            document.getElementById('messageInput').value = '';
+            
+            renderBoard();
+            updateStats();
+        }
+        
+        function renderPost(post, isReply = false) {
+            return `
+                <div class="post" id="post-${post.id}">
+                    <div class="post-header">
+                        <span class="post-anon">${post.name}</span>
+                        ${post.email ? `<span class="post-email">${post.email}</span>` : ''}
+                        <span class="post-date">${post.date}</span>
+                        <span class="post-id">ID: ${post.userId}</span>
+                        <span class="post-no">No. <a href="#post-${post.id}">${post.id}</a></span>
+                    </div>
+                    ${post.subject ? `<div class="post-subject">${post.subject}</div>` : ''}
+                    <div class="post-message">${formatMessage(post.message)}</div>
+                    ${!isReply ? `
+                    <div class="post-footer">
+                        <a class="reply-btn" onclick="toggleReplyForm(${post.id})">Responder</a>
+                        <a class="report-btn" onclick="reportPost(${post.id})">Reportar</a>
+                    </div>
+                    <div class="reply-form" id="reply-form-${post.id}">
+                        <textarea class="form-input" id="reply-message-${post.id}" placeholder="Escribe tu respuesta..." style="margin-bottom: 10px;"></textarea>
+                        <button class="submit-btn" onclick="submitReply(${post.id})">Responder</button>
+                    </div>
+                    ` : ''}
+                </div>
+                ${post.replies.map(reply => renderPost(reply, true)).join('')}
+            `;
+        }
+        
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = posts.map(post => `
+                <div class="thread">
+                    ${renderPost(post)}
+                </div>
+            `).join('');
+        }
+        
+        function toggleReplyForm(postId) {
+            const form = document.getElementById(`reply-form-${postId}`);
+            form.classList.toggle('active');
+        }
+        
+        function submitReply(postId) {
+            const message = document.getElementById(`reply-message-${postId}`).value.trim();
+            if (!message) {
+                alert('Debes escribir un mensaje');
+                return;
+            }
+            
+            const post = {
+                id: postCounter++,
+                name: 'Anónimo',
+                email: '',
+                subject: '',
+                message: message,
+                date: new Date().toLocaleString(),
+                userId: generateId()
+            };
+            
+            const parentPost = posts.find(p => p.id === postId);
+            if (parentPost) {
+                parentPost.replies.push(post);
+            }
+            
+            document.getElementById(`reply-message-${postId}`).value = '';
+            renderBoard();
+            updateStats();
+        }
+        
+        function scrollToPost(postId) {
+            const post = document.getElementById(`post-${postId}`);
+            if (post) {
+                post.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                post.style.background = '#ffffcc';
+                setTimeout(() => post.style.background = '', 2000);
+            }
+        }
+        
+        function reportPost(postId) {
+            if (confirm('¿Reportar este post?')) {
+                alert('Post reportado. Gracias por tu colaboración.');
+            }
+        }
+        
+        function filterPosts(filter) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (filter === 'recent') {
+                posts.sort((a, b) => b.id - a.id);
+            } else if (filter === 'popular') {
+                posts.sort((a, b) => b.replies.length - a.replies.length);
+            }
+            
+            renderBoard();
+        }
+        
+        function updateStats() {
+            const totalReplies = posts.reduce((sum, post) => sum + post.replies.length, 0);
+            document.getElementById('totalPosts').textContent = posts.length + totalReplies;
+            document.getElementById('activePosts').textContent = posts.length;
+            document.getElementById('lastPost').textContent = posts.length > 0 ? posts[0].date : 'Nunca';
+        }
+        
+        initPickers();
+        updateStats();
+        
+        const demoPost = {
+            id: postCounter++,
+            name: 'Admin',
+            email: '',
+            subject: '¡Bienvenido al board!',
+            message: '¡Bienvenidos a este sistema de mensajería anónimo estilo 4chan!\n\n>Funciones principales:\n- Posts anónimos\n- Emojis y stickers 😀🔥\n- Greentext con >\n- Quotes con >>' + (postCounter - 1) + '\n- Sistema de respuestas\n\n**¡Empieza a postear!** 🚀',
+            date: new Date().toLocaleString(),
+            userId: 'ADMIN01',
+            replies: []
+        };
+        
+        posts.push(demoPost);
+        renderBoard();
+        updateStats();
+    </script>
+</body>
+</html>
